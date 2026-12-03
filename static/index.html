@@ -2,21 +2,37 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>마음 필사(筆寫) - Gemini AI 필사 노트</title>
+  <!-- iPhone / PWA 설정 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="마음 필사">
+  <meta name="theme-color" content="#f4efe9">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
   <div class="app-container">
+    <!-- 모바일 사이드바 백드롭 -->
+    <div id="sidebar-backdrop" class="mobile-backdrop hidden no-print"></div>
+
     <!-- 사이드바: 날짜별 기록 및 보관함 -->
-    <aside class="sidebar no-print">
+    <aside id="app-sidebar" class="sidebar no-print">
       <div class="sidebar-header">
-        <div class="brand">
-          <span class="brand-icon">🖋️</span>
-          <h2>필사(筆寫) 보관함</h2>
+        <div class="sidebar-header-top">
+          <div class="brand">
+            <span class="brand-icon">🖋️</span>
+            <h2>필사(筆寫) 보관함</h2>
+          </div>
+          <button id="btn-close-sidebar" class="mobile-close-btn" aria-label="보관함 닫기">&times;</button>
         </div>
         <p class="brand-sub">한 장의 글, 하루의 사색</p>
       </div>
@@ -41,25 +57,63 @@
 
     <!-- 메인 컨텐츠 영역 -->
     <main class="main-content">
-      <!-- 상단 툴바 -->
-      <header class="top-toolbar no-print">
+      <!-- 모바일 상단 앱 바 (데스크톱에서는 숨김) -->
+      <div class="mobile-header no-print">
+        <button id="btn-mobile-menu" class="mobile-icon-btn" aria-label="보관함 열기">
+          <span class="hamburger-icon">☰</span>
+          <span class="mobile-btn-label">보관함</span>
+        </button>
+        <div class="mobile-brand">
+          <span>🖋️</span>
+          <strong>마음 필사</strong>
+        </div>
+        <button id="btn-mobile-settings" class="mobile-icon-btn" aria-label="설정 열기">
+          <span>⚙️</span>
+          <span id="mobile-api-status-dot" class="status-dot"></span>
+        </button>
+      </div>
+
+      <!-- 모바일 옵션 시트 백드롭 -->
+      <div id="options-backdrop" class="mobile-backdrop hidden no-print"></div>
+
+      <!-- 상단 툴바 (모바일에서는 하단 슬라이드 시트로 변환) -->
+      <header id="top-toolbar" class="top-toolbar no-print">
+        <div class="mobile-options-header">
+          <span class="mobile-options-title">🎛️ 필사 옵션 및 도구</span>
+          <button id="btn-close-options" class="mobile-close-btn" aria-label="옵션 닫기">&times;</button>
+        </div>
         <div class="category-selector-group">
           <label for="category-select">분야:</label>
           <select id="category-select" class="custom-select">
-            <option value="">전체 무작위 (시/소설/에세이/명언)</option>
+            <option value="">전체 무작위 (시/소설/에세이/일상/명언)</option>
+            <option value="가벼운 일상 에세이">가벼운 일상 에세이 (산책·커피·소확행)</option>
+            <option value="에세이">인생 에세이 (깊은 사색과 성찰)</option>
             <option value="시">시 (詩)</option>
             <option value="소설">소설 명문장</option>
-            <option value="에세이">인생 에세이</option>
             <option value="여행기">사색 여행기</option>
             <option value="위대한 사상가의 명언 및 철학 수필">사상가의 철학·명언</option>
+          </select>
+
+          <label for="style-select">스타일:</label>
+          <select id="style-select" class="custom-select" title="원하시는 글의 문체와 분위기를 선택하세요">
+            <option value="">전체 무작위 (매번 색다른 스타일)</option>
+            <option value="healing">🌿 따뜻한 서정과 쉼 (힐링·위로)</option>
+            <option value="aphorism">⚡ 명징한 통찰 (아포리즘·철학)</option>
+            <option value="hardboiled">🗡️ 묵직한 건조체 (하드보일드)</option>
+            <option value="cosmos">🌌 지적 경이와 우주적 사색</option>
+            <option value="humor">☕ 유쾌한 기지와 해학 (풍자·위트)</option>
+            <option value="epic">🏔️ 웅장한 서사와 도전 (모험·투지)</option>
+            <option value="classic">📜 동양 고전과 유유자적한 사유</option>
+            <option value="pure">🎈 순수한 동심과 상상 (동화·맑은 시선)</option>
+            <option value="letter">💌 진솔한 편지와 고백 (서간체)</option>
+            <option value="drama">🎭 소설적 장면과 대화 (갈등·긴장감)</option>
           </select>
 
           <label for="model-select">모델:</label>
           <select id="model-select" class="custom-select" title="원하시는 AI 모델을 선택하세요">
             <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash (추천)</option>
             <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-            <option value="gemini-2.0-flash-lite">Gemini 2.0 Flash Lite (경량)</option>
-            <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (경량·초고속)</option>
           </select>
 
           <button id="btn-generate" class="btn-primary">
@@ -69,14 +123,15 @@
         </div>
 
         <div class="toolbar-tools">
+          <button id="btn-publish" class="btn-publish" title="원하는 기간의 필사 글을 모아 나만의 책으로 출판합니다">
+            <span class="btn-icon">📚</span>
+            <span class="btn-text-content">나만의 책 출판</span>
+          </button>
           <div class="font-controls">
             <button id="btn-font-smaller" title="글자 크기 축소">가-</button>
             <button id="btn-font-reset" title="글자 크기 초기화">기본</button>
             <button id="btn-font-larger" title="글자 크기 확대">가+</button>
           </div>
-          <button id="btn-toggle-practice" class="btn-outline" title="직접 손/키보드로 필사하기">
-            ✍️ 필사 연습 모드
-          </button>
           <button id="btn-copy" class="btn-outline" title="내용 클립보드 복사">
             📋 복사
           </button>
@@ -109,6 +164,7 @@
           <div class="sheet-header">
             <div class="meta-tags">
               <span id="display-category" class="badge-category">시</span>
+              <span id="display-style" class="badge-style" style="display: none;"></span>
               <span id="display-date" class="meta-date">2026-09-12</span>
               <span id="display-chars" class="meta-chars">920자</span>
             </div>
@@ -132,25 +188,38 @@
             오늘 밤에도 별이 바람에 스치운다.
           </article>
 
+          <!-- 글 마지막 회색 출처 기록 -->
+          <div id="display-source" class="sheet-source">
+            ― 출처: 윤동주, 유고 시집 《하늘과 바람과 별과 시》 (1948)
+          </div>
+
           <!-- 인쇄 시 나타나는 여백 안내 -->
           <div class="sheet-footer">
             <div class="footer-line"></div>
             <p class="footer-text">「마음 필사」 — 고요한 사색의 시간</p>
           </div>
         </div>
-
-        <!-- 타이핑 필사 연습 모드 (선택적 표시) -->
-        <div id="practice-panel" class="practice-panel hidden no-print">
-          <div class="practice-header">
-            <h4>✍️ 키보드 필사 연습</h4>
-            <div class="practice-stats">
-              <span>진행률: <strong id="practice-progress">0%</strong></span>
-              <span>작성 글자: <strong id="practice-count">0</strong>자</span>
-            </div>
-          </div>
-          <textarea id="practice-input" placeholder="위 문장을 천천히 마음에 새기며 직접 타이핑해보세요..."></textarea>
-        </div>
       </div>
+
+      <!-- 모바일 하단 고정 액션 바 (데스크톱에서는 숨김) -->
+      <nav class="mobile-bottom-bar no-print" aria-label="모바일 주요 도구">
+        <button id="btn-mobile-options" class="mobile-tab-btn" type="button">
+          <span class="mobile-tab-icon">🎛️</span>
+          <span class="mobile-tab-text">옵션</span>
+        </button>
+        <button id="btn-mobile-generate" class="mobile-primary-cta" type="button">
+          <span>✨</span>
+          <span>새 필사 글</span>
+        </button>
+        <button id="btn-mobile-share" class="mobile-tab-btn" type="button">
+          <span class="mobile-tab-icon">📤</span>
+          <span class="mobile-tab-text">공유</span>
+        </button>
+        <button id="btn-mobile-publish" class="mobile-tab-btn" type="button">
+          <span class="mobile-tab-icon">📚</span>
+          <span class="mobile-tab-text">출판</span>
+        </button>
+      </nav>
     </main>
   </div>
 
@@ -162,12 +231,13 @@
         <button id="btn-close-modal" class="close-modal">&times;</button>
       </div>
       <div class="modal-body">
+        <div id="runtime-mode-badge" class="runtime-mode-badge"></div>
         <p class="info-desc">
           Google AI Studio에서 발급받은 Gemini API 키를 등록하면, 실시간으로 무한한 명문장 필사 콘텐츠를 생성할 수 있습니다.
         </p>
         <div class="form-group">
           <label for="input-api-key">Gemini API Key:</label>
-          <input type="password" id="input-api-key" placeholder="AIzaSy..." class="input-text">
+          <input type="password" id="input-api-key" placeholder="AIzaSy..." class="input-text" autocomplete="off">
           <p id="key-status-text" class="helper-text"></p>
         </div>
         <div class="form-group" style="margin-top: 14px;">
@@ -175,8 +245,7 @@
           <select id="modal-default-model" class="custom-select" style="width: 100%;">
             <option value="gemini-3.8-flash">Gemini 3.8 Flash (추천)</option>
             <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-            <option value="gemini-2.0-flash-lite">Gemini 2.0 Flash Lite (경량)</option>
-            <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (경량·초고속)</option>
           </select>
         </div>
         <div class="modal-links" style="margin-top: 14px;">
@@ -184,10 +253,215 @@
             🔗 Google AI Studio에서 무료/유료 API 키 발급받기
           </a>
         </div>
+        <!-- iPhone 홈 화면 추가 안내 (iOS Safari에서만 표시) -->
+        <div id="ios-install-guide" class="ios-install-guide hidden">
+          <strong>📱 iPhone 앱으로 설치하기</strong>
+          <p>Safari 하단의 <b>공유 버튼(⎋)</b> → <b>'홈 화면에 추가'</b>를 누르면 Mac 서버 없이도 전체 화면 앱처럼 바로 쓸 수 있어요.</p>
+        </div>
+        <!-- 단독 모드 전용 로컬 기록 백업/복원 -->
+        <div id="local-backup-section" class="local-backup-section hidden">
+          <div class="local-backup-title">💾 기기 필사 기록 백업 · 복원</div>
+          <p class="helper-text" style="margin-top: 2px; margin-bottom: 10px;">
+            이 기기에 저장된 필사 기록을 JSON 파일로 백업하거나 복원할 수 있습니다.
+          </p>
+          <div class="local-backup-actions">
+            <button id="btn-export-records" type="button" class="btn-outline">📤 JSON 백업</button>
+            <button id="btn-import-records" type="button" class="btn-outline">📥 백업 복원</button>
+            <input type="file" id="input-import-records" accept=".json,application/json" class="hidden">
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button id="btn-cancel-settings" class="btn-secondary">닫기</button>
         <button id="btn-save-settings" class="btn-primary">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 나만의 필사집 출판 설정 모달 -->
+  <div id="publish-modal" class="modal-backdrop hidden no-print">
+    <div class="modal-box modal-box-large">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon">📚</span>
+          <div>
+            <h3>나만의 필사집 출판하기 (PDF 제작)</h3>
+            <p class="modal-subtitle">원하는 기간과 종이 판형을 선택하여 세상에 하나뿐인 필사 책을 출판합니다.</p>
+          </div>
+        </div>
+        <button id="btn-close-publish-modal" class="close-modal">&times;</button>
+      </div>
+
+      <div class="modal-body publish-modal-body">
+        <!-- 1. 출판 기간 설정 -->
+        <div class="publish-section">
+          <label class="publish-section-label">
+            <span class="step-badge">1</span> 출판 대상 기간 설정
+          </label>
+          <div class="date-range-controls">
+            <div class="date-input-group">
+              <label for="publish-start-date">시작일:</label>
+              <input type="date" id="publish-start-date" class="input-text date-picker">
+            </div>
+            <span class="range-separator">~</span>
+            <div class="date-input-group">
+              <label for="publish-end-date">종료일:</label>
+              <input type="date" id="publish-end-date" class="input-text date-picker">
+            </div>
+          </div>
+          <div class="date-presets">
+            <button type="button" class="btn-preset" data-preset="all">전체 기간</button>
+            <button type="button" class="btn-preset active" data-preset="month">이번 달</button>
+            <button type="button" class="btn-preset" data-preset="30days">최근 30일</button>
+            <button type="button" class="btn-preset" data-preset="7days">최근 7일</button>
+          </div>
+          <div id="publish-range-summary" class="publish-range-summary">
+            <span class="summary-icon">📖</span>
+            <span id="publish-summary-text">선택된 기간의 필사 글을 조회하는 중...</span>
+          </div>
+        </div>
+
+        <!-- 2. 종이 규격 (판형) 선택 -->
+        <div class="publish-section">
+          <label class="publish-section-label">
+            <span class="step-badge">2</span> 종이 크기 (출판 판형) 선택
+          </label>
+          <div class="paper-size-grid">
+            <label class="paper-card active">
+              <input type="radio" name="paper-size" value="a5" checked>
+              <div class="paper-card-content">
+                <div class="paper-tag-rec">추천 출판 규격</div>
+                <div class="paper-name">A5 규격</div>
+                <div class="paper-dim">148 × 210 mm</div>
+                <div class="paper-desc">가장 아름다운 시집·에세이 문고본 규격</div>
+              </div>
+            </label>
+            <label class="paper-card">
+              <input type="radio" name="paper-size" value="a4">
+              <div class="paper-card-content">
+                <div class="paper-name">A4 규격</div>
+                <div class="paper-dim">210 × 297 mm</div>
+                <div class="paper-desc">표준 프린터 용지 / 넉넉한 대형 워크북</div>
+              </div>
+            </label>
+            <label class="paper-card">
+              <input type="radio" name="paper-size" value="b5">
+              <div class="paper-card-content">
+                <div class="paper-name">B5 규격</div>
+                <div class="paper-dim">182 × 257 mm</div>
+                <div class="paper-desc">일반 단행본 도서 및 잡지 규격</div>
+              </div>
+            </label>
+            <label class="paper-card">
+              <input type="radio" name="paper-size" value="b6">
+              <div class="paper-card-content">
+                <div class="paper-name">B6 규격</div>
+                <div class="paper-dim">128 × 182 mm</div>
+                <div class="paper-desc">손에 쏙 들어오는 소형 핸디북 규격</div>
+              </div>
+            </label>
+            <label class="paper-card">
+              <input type="radio" name="paper-size" value="letter">
+              <div class="paper-card-content">
+                <div class="paper-name">Letter</div>
+                <div class="paper-dim">216 × 279 mm</div>
+                <div class="paper-desc">북미 표준 레터 규격</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. 책 디자인 및 옵션 -->
+        <div class="publish-section">
+          <label class="publish-section-label">
+            <span class="step-badge">3</span> 책 제목 및 세부 구성
+          </label>
+          <div class="form-row">
+            <div class="form-group flex-2">
+              <label for="publish-book-title">책 제목:</label>
+              <input type="text" id="publish-book-title" class="input-text" value="마음 필사: 고요한 사색의 시간">
+            </div>
+            <div class="form-group flex-1">
+              <label for="publish-book-author">엮은이 (작가):</label>
+              <input type="text" id="publish-book-author" class="input-text" value="필사자">
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 10px;">
+            <label for="publish-book-subtitle">부제 및 서문 한 줄:</label>
+            <input type="text" id="publish-book-subtitle" class="input-text" value="손으로 길어 올린 삶의 여백, 하루 15분의 사색">
+          </div>
+
+          <div class="form-row" style="margin-top: 12px;">
+            <div class="form-group flex-1">
+              <label for="publish-font-scale">본문 글자 크기:</label>
+              <select id="publish-font-scale" class="custom-select" style="width: 100%;">
+                <option value="compact" selected>작게 (8.8pt - 추천, 감성 출판 문고본)</option>
+                <option value="normal">보통 (9.8pt - 일반 단행본)</option>
+                <option value="relaxed">시원하게 (11.0pt - 큰 활자본)</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label for="publish-margin-scale">페이지 여백:</label>
+              <select id="publish-margin-scale" class="custom-select" style="width: 100%;">
+                <option value="wide" selected>넉넉한 여백 (추천, 넓은 좌우·하단 여백)</option>
+                <option value="normal">표준 여백</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="publish-checkboxes">
+            <label class="checkbox-label">
+              <input type="checkbox" id="opt-cover" checked>
+              <span>감성적인 책 표지(Cover Page) 포함</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="opt-toc" checked>
+              <span>목차(Table of Contents) 페이지 생성</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="opt-page-num" checked>
+              <span>페이지 하단 번호 삽입</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="opt-ruled-lines">
+              <span>하단에 손글씨 따라쓰기 연습 노트 줄 추가</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer publish-modal-footer">
+        <button id="btn-cancel-publish" class="btn-secondary">닫기</button>
+        <button id="btn-preview-book" class="btn-secondary btn-with-icon" title="출판될 책 모양을 화면에서 미리 확인">
+          👁️ 책 미리보기
+        </button>
+        <button id="btn-download-pdf" class="btn-primary btn-with-icon" title="PDF 파일로 바로 다운로드합니다">
+          📄 PDF 파일 다운로드
+        </button>
+        <button id="btn-print-book" class="btn-accent btn-with-icon" title="지정된 판형으로 브라우저 고화질 인쇄/PDF 저장">
+          🖨️ 고화질 PDF 출판 인쇄
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 책 미리보기 및 인쇄용 풀스크린 뷰어 -->
+  <div id="publish-preview-modal" class="preview-backdrop hidden">
+    <div class="preview-toolbar no-print">
+      <div class="preview-info">
+        <span class="preview-title" id="preview-modal-title">마음 필사집</span>
+        <span class="preview-badge" id="preview-paper-badge">A5</span>
+        <span class="preview-count" id="preview-page-count">총 0페이지</span>
+      </div>
+      <div class="preview-actions">
+        <button id="btn-preview-download-pdf" class="btn-primary">📄 PDF 파일 다운로드</button>
+        <button id="btn-preview-print" class="btn-accent">🖨️ PDF 인쇄 / 저장</button>
+        <button id="btn-close-preview" class="btn-secondary">✕ 닫기</button>
+      </div>
+    </div>
+    <div class="preview-stage">
+      <div id="book-print-container" class="book-container a5-size">
+        <!-- 책 페이지들이 동적으로 주입됩니다 -->
       </div>
     </div>
   </div>
